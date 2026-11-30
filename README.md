@@ -30,6 +30,12 @@ These repositories are setup when you deploy an instance.
 
 ## Deployment
 
+[![Deploy to Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/killercats1/website-legacy-aio)
+
+### Vercel notes
+
+The Vercel function serves the frontend and the existing API, Bare Server, and Rammerhead routes. Enable Fluid Compute for WebSocket support. Rammerhead's file cache is redirected to `/tmp`, which is temporary and local to each function instance; sessions may be lost after a cold start or when requests reach different instances. This deployment is suitable for testing, not reliable persistent sessions.
+
 [![Deploy to Heroku](https://binbashbanana.github.io/deploy-buttons/buttons/remade/heroku.svg)](https://github.com/holy-unblocker/website-aio/wiki/Deploy-to-Heroku)
 [![Run on Replit](https://binbashbanana.github.io/deploy-buttons/buttons/remade/replit.svg)](https://github.com/holy-unblocker/website-aio/wiki/Run-on-Replit)
 [![Deploy on Railway](https://binbashbanana.github.io/deploy-buttons/buttons/remade/railway.svg)](https://github.com/holy-unblocker/website-aio/wiki/Deploy-on-Railway)
