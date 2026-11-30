@@ -1,90 +1,13 @@
-import { createBareServer } from '@tomphttp/bare-server-node';
 import address from 'address';
 import chalk from 'chalk';
 import { expand } from 'dotenv-expand';
 import { config } from 'dotenv-flow';
-import express from 'express';
-import proxy from 'express-http-proxy';
-import { createServer } from 'node:http';
-import { join } from 'node:path';
-import createRammerhead from 'rammerhead/src/server/index.js';
-import { websitePath } from 'website';
+import server from './server.js';
 
 // what a dotenv in a project like this serves: .env.local file containing developer port
 expand(config());
 
-const rh = createRammerhead();
-
-// used when forwarding the script
-const rammerheadScopes = [
-	'/rammerhead.js',
-	'/hammerhead.js',
-	'/transport-worker.js',
-	'/task.js',
-	'/iframe-task.js',
-	'/worker-hammerhead.js',
-	'/messaging',
-	'/sessionexists',
-	'/deletesession',
-	'/newsession',
-	'/editsession',
-	'/needpassword',
-	'/syncLocalStorage',
-	'/api/shuffleDict',
-];
-
-const rammerheadSession = /^\/[a-z0-9]{32}/;
-
 console.log(`${chalk.cyan('Starting the server...')}\n`);
-
-const app = express();
-
-app.use(
-	'/api/db',
-	proxy(`https://holyubofficial.net/`, {
-		proxyReqPathResolver: (req) => `/db/${req.url}`,
-	})
-);
-
-app.use(
-	'/cdn',
-	proxy(`https://holyubofficial.net/`, {
-		proxyReqPathResolver: (req) => `/cdn/${req.url}`,
-	})
-);
-
-app.use(express.static(websitePath, { fallthrough: false }));
-
-app.use((error, req, res, next) => {
-	if (error.statusCode === 404)
-		return res.sendFile(join(websitePath, '404.html'));
-
-	next();
-});
-
-const server = createServer();
-
-const bare = createBareServer('/api/bare/');
-
-server.on('request', (req, res) => {
-	if (bare.shouldRoute(req)) {
-		bare.routeRequest(req, res);
-	} else if (shouldRouteRh(req)) {
-		routeRhRequest(req, res);
-	} else {
-		app(req, res);
-	}
-});
-
-server.on('upgrade', (req, socket, head) => {
-	if (bare.shouldRoute(req)) {
-		bare.routeUpgrade(req, socket, head);
-	} else if (shouldRouteRh(req)) {
-		routeRhUpgrade(req, socket, head);
-	} else {
-		socket.end();
-	}
-});
 
 const tryListen = (port) =>
 	new Promise((resolve, reject) => {
@@ -175,35 +98,4 @@ while (true) {
 
 function randomPort() {
 	return ~~(Math.random() * (65536 - 1024 - 1)) + 1024;
-}
-
-/**
- *
- * @param {import('node:http').IncomingRequest} req
- */
-function shouldRouteRh(req) {
-	const url = new URL(req.url, 'http://0.0.0.0');
-	return (
-		rammerheadScopes.includes(url.pathname) ||
-		rammerheadSession.test(url.pathname)
-	);
-}
-
-/**
- *
- * @param {import('node:http').IncomingRequest} req
- * @param {import('node:http').ServerResponse} res
- */
-function routeRhRequest(req, res) {
-	rh.emit('request', req, res);
-}
-
-/**
- *
- * @param {import('node:http').IncomingRequest} req
- * @param {import('node:stream').Duplex} socket
- * @param {Buffer} head
- */
-function routeRhUpgrade(req, socket, head) {
-	rh.emit('upgrade', req, socket, head);
 }
